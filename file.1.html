@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>B 题 · 流动天文馆巡访</title>
+<style>
+:root {
+  --navy: #17365d;
+  --ink: #172033;
+  --gray: #5c6e84;
+  --blue: #0069c8;
+  --edge: #dae3ed;
+  --soft: #f7fafc;
+  --west: #3478c9;
+  --east: #d56a5d;
+  --south: #2a9d8f;
+  --day1: #0069b8;
+  --day2: #007e64;
+  --day3: #754ba5;
+  --day4: #cd5419;
+}
+* { box-sizing: border-box; }
+html { background: #fff; }
+body {
+  margin: 0;
+  background: #fff;
+  color: var(--ink);
+  font-family: "Microsoft YaHei", "PingFang SC", Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+button { font: inherit; }
+.app {
+  width: min(1440px, 100%);
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: 24px 30px 18px;
+  background: #fff;
+}
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--edge);
+}
+.eyebrow {
+  margin: 0 0 5px;
+  color: var(--gray);
+  font-size: 12px;
+  letter-spacing: .12em;
+}
+h1 {
+  margin: 0;
+  color: var(--navy);
+  font-size: clamp(25px, 2.7vw, 34px);
+  line-height: 1.25;
+  letter-spacing: .02em;
+}
+.controls {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.control-group { display: flex; flex-wrap: wrap; gap: 5px; }
+.control-separator { width: 1px; height: 32px; margin: 0 8px; background: var(--edge); }
+.matlab-button {
+  min-height: 34px;
+  padding: 6px 13px;
+  border: 1px solid var(--edge);
+  border-radius: 5px;
+  background: #fff;
+  color: var(--navy);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background .15s, border-color .15s, color .15s;
+}
+.matlab-button:hover { border-color: var(--blue); background: #f4f9fd; }
+.matlab-button[aria-pressed="true"] { border-color: var(--blue); background: var(--blue); color: #fff; }
+.matlab-button:focus-visible { outline: 2px solid #78b9ec; outline-offset: 2px; }
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 2.12fr) minmax(310px, 1fr);
+  border-bottom: 1px solid var(--edge);
+}
+.chart-pane { min-width: 0; padding: 16px 24px 0 0; }
+.side-pane { min-width: 0; padding: 16px 0 12px 24px; border-left: 1px solid var(--edge); }
+.chart-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: 36px;
+}
+.road-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; }
+.tool-label { margin-right: 8px; color: var(--gray); font-size: 12px; font-weight: 700; }
+.view-actions { display: flex; flex: 0 0 auto; gap: 7px; }
+.calendar-heading { color: var(--navy); font-size: 15px; font-weight: 700; }
+.caption {
+  min-height: 30px;
+  margin: 11px 0 0;
+  color: var(--navy);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.7;
+}
+.subnote { margin: 5px 0 0; color: var(--gray); font-size: 12px; }
+.chart-wrap {
+  position: relative;
+  width: 100%;
+  height: clamp(430px, 48vw, 570px);
+  min-height: 390px;
+}
+#xyzChart {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
+}
+#xyzChart:active { cursor: grabbing; }
+.tooltip {
+  display: none;
+  position: absolute;
+  z-index: 5;
+  width: 212px;
+  padding: 9px 12px;
+  border: 1px solid var(--edge);
+  border-radius: 4px;
+  background: #fff;
+  color: var(--ink);
+  box-shadow: 0 3px 12px rgba(23, 54, 93, .09);
+  font-size: 12px;
+  line-height: 1.75;
+  white-space: pre-line;
+  pointer-events: none;
+}
+.side-title-row, .list-title-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.side-title { margin: 0; color: var(--navy); font-size: 15px; font-weight: 700; }
+.probability, .muted { color: var(--gray); font-size: 12px; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th { color: var(--gray); font-size: 11px; font-weight: 400; }
+td, th { padding: 7px 4px; border-bottom: 1px solid var(--edge); }
+td { color: var(--ink); font-size: 12px; }
+.number { text-align: right; }
+.center { text-align: center; }
+.route-table { margin-top: 14px; }
+.route-table th:first-child, .route-table td:first-child { text-align: left; }
+.route-table td:nth-child(2) { font-weight: 700; white-space: nowrap; }
+.route-table tbody tr { cursor: pointer; transition: background .15s; }
+.route-table tbody tr:hover { background: #f4f9fd; }
+.route-table tbody tr.selected { background: #ebf4ff; }
+.day-name { font-weight: 700; }
+.total-row td { padding-top: 11px; border-bottom: 0; color: var(--navy); font-weight: 700; }
+.expected { margin: 5px 0 0; color: var(--gray); font-size: 12px; }
+.policy-note { min-height: 20px; margin: 13px 0 16px; color: var(--gray); font-size: 11px; }
+.school-section { padding-top: 13px; border-top: 1px solid var(--edge); }
+.school-table { margin-top: 9px; }
+.school-table td, .school-table th { padding-top: 6px; padding-bottom: 6px; }
+.school-table tbody tr:nth-child(even) { background: var(--soft); }
+.school-table tbody tr.chosen { background: #e8f3ff; }
+.school-table tbody tr { cursor: default; }
+.school-table tbody tr:hover { background: #eef6fc; }
+.school-id { color: var(--navy); font-weight: 700; }
+.school-cell { display: inline-flex; align-items: center; gap: 7px; }
+.mark { display: inline-block; flex: 0 0 auto; width: 8px; height: 8px; }
+.mark.w { border-radius: 50%; background: var(--west); }
+.mark.e { background: var(--east); }
+.mark.s { background: var(--south); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.mark.depot { border: 1.5px solid var(--navy); background: #fff; transform: rotate(45deg); }
+.footer { padding-top: 13px; }
+.legend-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 20px; }
+.legend { display: flex; flex-wrap: wrap; gap: 24px; }
+.legend-item { display: inline-flex; align-items: center; gap: 8px; color: var(--navy); font-size: 12px; font-weight: 700; }
+.hint { color: var(--gray); font-size: 11px; }
+.help-row { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px 20px; margin-top: 12px; color: var(--gray); font-size: 11px; }
+[hidden] { display: none !important; }
+@media (max-width: 1120px) {
+  .topbar { align-items: flex-start; flex-direction: column; }
+  .controls { justify-content: flex-start; }
+  .workspace { grid-template-columns: minmax(0, 1.75fr) minmax(285px, 1fr); }
+  .app { padding: 20px; }
+}
+@media (max-width: 820px) {
+  .workspace { display: block; }
+  .chart-pane { padding-right: 0; }
+  .side-pane { padding: 16px 0; border-top: 1px solid var(--edge); border-left: 0; }
+  .chart-wrap { height: 500px; }
+  .control-separator { display: none; }
+  .help-row, .legend-row { align-items: flex-start; flex-direction: column; }
+}
+@media (max-width: 520px) {
+  .app { padding: 16px 12px; }
+  .matlab-button { padding: 6px 9px; font-size: 11px; }
+  .chart-tools { align-items: flex-start; flex-direction: column; }
+  .chart-wrap { height: 430px; min-height: 360px; }
+  .caption { font-size: 13px; }
+  .legend { gap: 15px; }
+}
+@media print {
+  .controls, .view-actions { display: none; }
+  .app { width: 100%; padding: 0; }
+  .workspace { grid-template-columns: 2fr 1fr; }
+  .chart-wrap { height: 500px; }
+}
+</style>
+</head>
+<body>
+<main class="app">
+  <header class="topbar">
+    <div>
+      <p class="eyebrow">B 题　流动天文馆</p>
+      <h1 id="mainTitle">四天巡访路线</h1>
+    </div>
+    <div class="controls" aria-label="视图控制">
+      <div class="control-group" id="policyButtons" aria-label="方案">
+        <button class="matlab-button" data-policy="1" aria-pressed="false">固定方案</button>
+        <button class="matlab-button" data-policy="2" aria-pressed="true">灵活方案</button>
+        <button class="matlab-button" data-policy="3" aria-pressed="false">完全信息</button>
+        <button class="matlab-button" data-policy="4" aria-pressed="false">只看校历</button>
+      </div>
+      <span class="control-separator" aria-hidden="true"></span>
+      <div class="control-group" id="dayButtons" aria-label="日期">
+        <button class="matlab-button" data-day="1" aria-pressed="true">第 1 天</button>
+        <button class="matlab-button" data-day="2" aria-pressed="false">第 2 天</button>
+        <button class="matlab-button" data-day="3" aria-pressed="false">第 3 天</button>
+        <button class="matlab-button" data-day="4" aria-pressed="false">第 4 天</button>
+        <button class="matlab-button" data-day="0" aria-pressed="false">全部日期</button>
+      </div>
+    </div>
+  </header>
+
+  <section class="workspace" aria-label="学校三维坐标与巡访路线">
+    <div class="chart-pane">
+      <div class="chart-tools">
+        <div class="road-tools" id="roadTools">
+          <span class="tool-label">道路通报</span>
+          <button class="matlab-button" data-road="1" aria-pressed="true">通畅</button>
+          <button class="matlab-button" data-road="2" aria-pressed="false">西封</button>
+          <button class="matlab-button" data-road="3" aria-pressed="false">东封</button>
+          <button class="matlab-button" data-road="4" aria-pressed="false">南封</button>
+        </div>
+        <div class="calendar-heading" id="calendarHeading" hidden></div>
+        <div class="view-actions">
+          <button class="matlab-button" id="resetView" type="button">重置视角</button>
+          <button class="matlab-button" id="saveView" type="button">导出 PNG</button>
+        </div>
+      </div>
+      <p class="caption" id="caption"></p>
+      <p class="subnote" id="calendarNote" hidden>按学校开放日显示，未考虑封路。每所学校每开放一天，就在图中标一个点。</p>
+      <div class="chart-wrap" id="chartWrap">
+        <canvas id="xyzChart" role="img" aria-label="学校位置、开放日期和巡访路线的三维图">浏览器不支持 Canvas，可在右侧表格查看学校数据。</canvas>
+        <div class="tooltip" id="tooltip"></div>
+      </div>
+    </div>
+
+    <aside class="side-pane">
+      <div id="routeSummary">
+        <div class="side-title-row">
+          <h2 class="side-title" id="sideTitle"></h2>
+          <span class="probability" id="probability"></span>
+        </div>
+        <table class="route-table" aria-label="四天行程">
+          <thead><tr><th>日期</th><th>访问顺序</th><th class="number">人数</th><th class="number">km</th></tr></thead>
+          <tbody id="routeRows"></tbody>
+          <tfoot><tr class="total-row"><td colspan="2">本次四天合计</td><td class="number" id="totalStudents"></td><td class="number" id="totalKm"></td></tr></tfoot>
+        </table>
+        <p class="expected" id="expected"></p>
+        <p class="policy-note" id="policyNote"></p>
+      </div>
+      <section class="school-section" aria-labelledby="listHead">
+        <div class="list-title-row">
+          <h2 class="side-title" id="listHead"></h2>
+          <span class="muted" id="schoolCount"></span>
+        </div>
+        <table class="school-table" aria-label="学校名单">
+          <thead><tr><th>校号</th><th class="center">坐标 (km)</th><th class="center">开放日</th><th class="number">学生数</th></tr></thead>
+          <tbody id="schoolRows"></tbody>
+        </table>
+      </section>
+    </aside>
+  </section>
+
+  <footer class="footer">
+    <div class="legend-row">
+      <div class="legend" aria-label="图例">
+        <span class="legend-item"><span class="mark w"></span>西部 W</span>
+        <span class="legend-item"><span class="mark e"></span>东部 E</span>
+        <span class="legend-item"><span class="mark s"></span>南部 S</span>
+        <span class="legend-item"><span class="mark depot"></span>基地</span>
+      </div>
+      <span class="hint">拖动旋转，滚轮缩放，悬停查看学校信息</span>
+    </div>
+    <div class="help-row">
+      <span id="helpText">X、Y 表示位置（km），Z 表示巡访日期。</span>
+      <span id="routeNote">每天从基地往返。折线按曼哈顿距离绘制，转弯位置仅作示意。</span>
+    </div>
+  </footer>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  const ids = ['W1','W2','W3','W4','E1','E2','E3','E4','S1','S2','S3','S4'];
+  const xy = [[-38,9],[-32,12],[-21,4],[-14,-3],[36,10],[29,12],[26,-1],[12,5],[2,-39],[6,-29],[-7,-24],[-4,-11]];
+  const dayCodes = ['134','123','24','134','234','124','13','234','134','123','234','14'];
+  const students = [98,84,60,45,140,123,92,75,119,103,67,55];
+  const available = dayCodes.map(code => [1,2,3,4].map(day => code.includes(String(day))));
+  const district = ids.map((_, i) => Math.floor(i / 4));
+  const palette = ['#3478c9','#d56a5d','#2a9d8f'];
+  const paletteRGB = [[52,120,201],[213,106,93],[42,157,143]];
+  const area = ['西部','东部','南部'];
+  const navy = '#17365d', ink = '#172033', gray = '#5c6e84', blue = '#0069c8', edge = '#dae3ed';
+  const dayColor = ['#0069b8','#007e64','#754ba5','#cd5419'];
+  const policyNames = ['固定方案','灵活方案','完全信息','只看校历'];
+  const roadNames = ['通畅','西封','东封','南封'];
+  const probabilities = [.40,.25,.20,.15];
+  const blocked = Array.from({length:12}, () => [false,false,false,false]);
+  [0,1].forEach(i => blocked[i][1] = true);
+  [4,5].forEach(i => blocked[i][2] = true);
+  [8,9].forEach(i => blocked[i][3] = true);
+
+  // 行号从 0 开始；每天依次为第一站、第二站。
+  const plans = Array.from({length:4}, () => Array.from({length:4}, () => [[8,9],[1,2],[6,10],[7,11]]));
+  for (let road = 0; road < 4; road++) plans[1][road] = [[8,9],[1,2],[6,7],[4,5]];
+  plans[1][2][3] = [0,11];
+  for (let road = 0; road < 4; road++) plans[2][road] = [[8,9],[4,5],[6,7],[0,2]];
+  plans[2][1] = [[0,1],[4,5],[6,7],[8,10]];
+  plans[2][3] = [[8,9],[5,7],[4,6],[0,2]];
+
+  const canvas = document.getElementById('xyzChart');
+  const wrap = document.getElementById('chartWrap');
+  const ctx = canvas.getContext('2d');
+  const tooltip = document.getElementById('tooltip');
+  const originalView = {az:19, el:35, zoom:1};
+  const params = new URLSearchParams(location.search);
+  let day = validNumber(params.get('day'), 0, 4) ? Number(params.get('day')) : 1;
+  let policy = validNumber(params.get('policy'), 1, 4) ? Number(params.get('policy')) : 2;
+  let road = validNumber(params.get('road'), 1, 4) ? Number(params.get('road')) : 1;
+  let view = {...originalView};
+  let width = 800, height = 500, dpr = 1, fs = 13;
+  let drag = null, hover = null;
+  let model = null;
+
+  function validNumber(value, min, max) {
+    if (value === null || value === '') return false;
+    const n = Number(value);
+    return Number.isInteger(n) && n >= min && n <= max;
+  }
+  function mixWhite(rgb, amount) {
+    return 'rgb(' + rgb.map(v => Math.round(amount * v + (1 - amount) * 255)).join(',') + ')';
+  }
+  function sum(list) { return list.reduce((a,b) => a + b, 0); }
+  function joinDays(i) { return [1,2,3,4].filter(t => available[i][t-1]).join('、'); }
+  function routeMode() { return policy !== 4; }
+  function currentTrip() { return routeMode() ? plans[policy-1][road-1] : [[],[],[],[]]; }
+
+  function buildModel() {
+    const active = available.map(row => row.slice());
+    const chosen = Array.from({length:12}, () => [false,false,false,false]);
+    const trip = currentTrip();
+    const km = [0,0,0,0], served = [0,0,0,0], paths = [null,null,null,null];
+    if (routeMode()) {
+      for (let i = 0; i < 12; i++) {
+        if (blocked[i][road-1]) { active[i][2] = false; active[i][3] = false; }
+      }
+      for (let t = 0; t < 4; t++) {
+        trip[t].forEach(i => chosen[i][t] = true);
+        paths[t] = tripPath(trip[t]);
+        km[t] = 0;
+        for (let j = 0; j < paths[t].length - 1; j++) {
+          km[t] += Math.abs(paths[t][j+1][0] - paths[t][j][0]) + Math.abs(paths[t][j+1][1] - paths[t][j][1]);
+        }
+        served[t] = sum(trip[t].map(i => students[i]));
+      }
+      if (day === 0) {
+        for (let i = 0; i < 12; i++) active[i] = chosen[i].slice();
+      }
+    }
+    if (day > 0) {
+      for (let i = 0; i < 12; i++) active[i] = active[i].map((v,t) => v && t === day-1);
+    }
+    const shown = [];
+    const points = [];
+    const labels = [];
+    for (let i = 0; i < 12; i++) {
+      const days = [];
+      active[i].forEach((v,t) => { if (v) days.push(t+1); });
+      if (!days.length) continue;
+      shown.push(i);
+      days.forEach(t => points.push({i, t, x:xy[i][0], y:xy[i][1], z:t}));
+      const topZ = days[days.length-1];
+      labels.push({i, z:topZ, chosen:routeMode() && chosen[i][topZ-1]});
+    }
+    model = {active, chosen, trip, km, served, paths, shown, points, labels, routeSamples:[]};
+  }
+
+  function tripPath(stops) {
+    const seq = [[0,0], xy[stops[0]], xy[stops[1]], [0,0]];
+    let bestCost = Infinity, best = null;
+    for (let opt = 0; opt < 8; opt++) {
+      let q = [seq[0].slice()];
+      for (let j = 0; j < 3; j++) {
+        const a = seq[j], b = seq[j+1];
+        const bend = (opt & (1 << j)) ? [a[0],b[1]] : [b[0],a[1]];
+        q.push(bend, b.slice());
+      }
+      q = q.filter((p,i) => i === 0 || p[0] !== q[i-1][0] || p[1] !== q[i-1][1]);
+      const edges = [], nodes = [];
+      for (let j = 0; j < q.length - 1; j++) {
+        const a = q[j], v = [q[j+1][0]-a[0], q[j+1][1]-a[1]];
+        const steps = Math.abs(v[0]) + Math.abs(v[1]);
+        const sx = Math.sign(v[0]), sy = Math.sign(v[1]);
+        for (let k = .5; k <= steps; k++) edges.push((a[0]+k*sx) + ',' + (a[1]+k*sy));
+        for (let k = 0; k < steps; k++) nodes.push((a[0]+k*sx) + ',' + (a[1]+k*sy));
+      }
+      const cost = edges.length - new Set(edges).size + nodes.length - new Set(nodes).size;
+      if (cost < bestCost) { bestCost = cost; best = q; }
+    }
+    return best;
+  }
+
+  function project(x, y, z) {
+    const az = view.az * Math.PI / 180, el = view.el * Math.PI / 180;
+    const right = [Math.cos(az), Math.sin(az), 0];
+    const up = [-Math.sin(az)*Math.sin(el), Math.cos(az)*Math.sin(el), Math.cos(el)];
+    const scale = Math.min(width/119, height/94) * view.zoom;
+    const dx = x, dy = y + 10, dz = (z - 1.9) * 11;
+    return {
+      x: width/2 + (dx*right[0] + dy*right[1]) * scale,
+      y: height/2 - (dx*up[0] + dy*up[1] + dz*up[2]) * scale,
+      depth: dx*(-Math.sin(az)*Math.cos(el)) + dy*(Math.cos(az)*Math.cos(el)) + dz*Math.sin(el)
+    };
+  }
+
+  function line3(a, b, color, lineWidth, dash, alpha) {
+    const p = project(a[0],a[1],a[2]), q = project(b[0],b[1],b[2]);
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = lineWidth || 1;
+    ctx.globalAlpha = alpha === undefined ? 1 : alpha;
+    ctx.setLineDash(dash || []);
+    ctx.beginPath(); ctx.moveTo(p.x,p.y); ctx.lineTo(q.x,q.y); ctx.stroke();
+    ctx.restore();
+  }
+  function poly3(points, color, lineWidth) {
+    if (!points || points.length < 2) return;
+    ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = lineWidth; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    ctx.beginPath();
+    points.forEach((p,i) => { const q = project(p[0],p[1],p[2]); if (i) ctx.lineTo(q.x,q.y); else ctx.moveTo(q.x,q.y); });
+    ctx.stroke(); ctx.restore();
+  }
+  function text(value, x, y, options) {
+    const o = options || {};
+    ctx.save();
+    const size = o.size || fs-1;
+    ctx.font = (o.weight || '400') + ' ' + size + 'px "Microsoft YaHei", "PingFang SC", sans-serif';
+    ctx.textAlign = o.align || 'left'; ctx.textBaseline = 'middle';
+    if (o.background) {
+      const w = ctx.measureText(value).width;
+      const left = ctx.textAlign === 'center' ? x-w/2 : ctx.textAlign === 'right' ? x-w : x;
+      ctx.fillStyle = '#fff'; ctx.fillRect(left-2,y-size*.58,w+4,size*1.16);
+    }
+    ctx.fillStyle = o.color || gray;
+    ctx.fillText(value,x,y);
+    ctx.restore();
+  }
+  function diamond(x, y, z, color, radius, fill) {
+    const p = project(x,y,z), r = radius || 7;
+    ctx.save(); ctx.beginPath(); ctx.moveTo(p.x,p.y-r); ctx.lineTo(p.x+r,p.y); ctx.lineTo(p.x,p.y+r); ctx.lineTo(p.x-r,p.y); ctx.closePath();
+    ctx.fillStyle = fill || '#fff'; ctx.fill(); ctx.strokeStyle = color; ctx.lineWidth = 1.5; ctx.stroke(); ctx.restore();
+  }
+  function marker(point, highlighted) {
+    const p = project(point.x,point.y,point.z);
+    const isChosen = routeMode() && model.chosen[point.i][point.t-1];
+    let size = fs * .76;
+    let fill = palette[district[point.i]];
+    if (routeMode() && !isChosen) { fill = mixWhite(paletteRGB[district[point.i]],.36); size = fs*.62; }
+    if (highlighted) size = fs*.98;
+    const r = size*.52;
+    ctx.save(); ctx.fillStyle = fill; ctx.strokeStyle = highlighted ? navy : '#fff'; ctx.lineWidth = highlighted ? 1.7 : 1.1;
+    ctx.beginPath();
+    const d = district[point.i];
+    if (d === 0) ctx.arc(p.x,p.y,r,0,Math.PI*2);
+    else if (d === 1) ctx.rect(p.x-r,p.y-r,2*r,2*r);
+    else { ctx.moveTo(p.x,p.y-r-1); ctx.lineTo(p.x+r+1,p.y+r); ctx.lineTo(p.x-r-1,p.y+r); ctx.closePath(); }
+    ctx.fill(); ctx.stroke(); ctx.restore();
+    point.px = p.x; point.py = p.y;
+  }
+  function arrow3(vertices, color) {
+    ctx.save(); ctx.fillStyle = color; ctx.strokeStyle = color; ctx.beginPath();
+    vertices.forEach((v,i) => { const p = project(v[0],v[1],v[2]); if (i) ctx.lineTo(p.x,p.y); else ctx.moveTo(p.x,p.y); });
+    ctx.closePath(); ctx.fill(); ctx.restore();
+  }
+
+  function drawTrips() {
+    model.routeSamples = [];
+    if (!routeMode()) return;
+    for (let t = 1; t <= 4; t++) {
+      if (day > 0 && t !== day) continue;
+      const path = model.paths[t-1], color = dayColor[t-1];
+      poly3(path.map(p => [p[0],p[1],t]),color,2.25);
+      diamond(0,0,t,color,6,'#fff');
+      for (let j = 0; j < path.length - 1; j++) {
+        const a = path[j], b = path[j+1], vx = b[0]-a[0], vy = b[1]-a[1];
+        const steps = Math.max(2,Math.ceil(Math.hypot(vx,vy)));
+        for (let k = 0; k < steps; k++) {
+          const u = k/(steps-1);
+          model.routeSamples.push(project(a[0]+u*vx,a[1]+u*vy,t));
+        }
+      }
+      const first = xy[model.trip[t-1][0]], second = xy[model.trip[t-1][1]];
+      const firstIndex = path.findIndex(p => p[0] === first[0] && p[1] === first[1]);
+      let secondIndex = path.length - 1;
+      for (let j = path.length - 1; j >= 0; j--) if (path[j][0] === second[0] && path[j][1] === second[1]) { secondIndex = j; break; }
+      const way = [0,firstIndex,secondIndex,path.length-1];
+      for (let j = 0; j < 3; j++) {
+        let longest = -1, index = -1;
+        for (let k = way[j]; k < way[j+1]; k++) {
+          const len = Math.abs(path[k+1][0]-path[k][0]) + Math.abs(path[k+1][1]-path[k][1]);
+          if (len > longest) { longest = len; index = k; }
+        }
+        if (index < 0 || longest < 7) continue;
+        const from = path[index], delta = [path[index+1][0]-from[0],path[index+1][1]-from[1]];
+        const v = [delta[0]/longest,delta[1]/longest], side = [-v[1],v[0]];
+        const loc = [from[0]+.55*delta[0],from[1]+.55*delta[1]];
+        arrow3([
+          [loc[0]+1.55*v[0],loc[1]+1.55*v[1],t],
+          [loc[0]-1.45*v[0]+1.18*side[0],loc[1]-1.45*v[1]+1.18*side[1],t],
+          [loc[0]-1.45*v[0]-1.18*side[0],loc[1]-1.45*v[1]-1.18*side[1],t]
+        ],color);
+      }
+    }
+  }
+
+  function nearList(list, center, avoid) {
+    let count = 0;
+    for (const p of list) if (Math.abs(p.x-center.x) < avoid[0] && Math.abs(p.y-center.y) < avoid[1]) count++;
+    return count;
+  }
+  function drawLabels(projectedPoints) {
+    const taken = [project(0,0,4.92),project(0,0,0),project(0,27,0),project(50,0,0)];
+    for (let x = -40; x <= 20; x += 20) taken.push(project(-48,x,0));
+    for (let t = 1; t <= 4; t++) {
+      const anchor = project(0,0,t);
+      const shifts = [[34,-5],[-34,-5],[34,-15],[-34,-15],[34,13],[-34,13],[37,-21],[-37,-21]].map(s => [s[0]*fs/15,s[1]*fs/15]);
+      const avoid = [1.53*fs,.62*fs];
+      let best = Infinity, chosen = shifts[0];
+      shifts.forEach((shift,j) => {
+        const center = {x:anchor.x+shift[0],y:anchor.y+shift[1]};
+        const score = 5*nearList(projectedPoints,center,[avoid[0]+9,avoid[1]+9]) + nearList(model.routeSamples,center,avoid) + .04*j;
+        if (score < best) { best = score; chosen = shift; }
+      });
+      let color = day === t ? blue : gray, weight = day === t ? '700' : '400';
+      if (routeMode() && (day === 0 || day === t)) { color = dayColor[t-1]; weight = '400'; }
+      text('第 '+t+' 天',anchor.x+chosen[0],anchor.y+chosen[1],{color,size:fs-2,weight,align:'center',background:true});
+      taken.push({x:anchor.x+chosen[0],y:anchor.y+chosen[1]});
+    }
+    const shifts = [[12,-10],[-36,-10],[12,12],[-36,12],[-11,-22],[-11,23],[15,-24],[-37,-24]];
+    model.labels.forEach(label => {
+      const anchor = project(xy[label.i][0],xy[label.i][1],label.z);
+      let best = Infinity, delta = shifts[0];
+      shifts.forEach((shift,k) => {
+        const center = {x:anchor.x+shift[0]+11,y:anchor.y+shift[1]};
+        const clashes = nearList(projectedPoints,center,[20,14]) + nearList(taken,center,[35,18]);
+        const border = center.x < 14 || center.y < 9 || center.x > width-14 || center.y > height-9 ? 1 : 0;
+        const score = clashes + 3*border + .91*nearList(model.routeSamples,center,[15,10]) + .01*k;
+        if (score < best) { best = score; delta = shift; }
+      });
+      const color = routeMode() && !label.chosen ? '#6b7d91' : ink;
+      text(ids[label.i],anchor.x+delta[0],anchor.y+delta[1],{color,size:fs-1,weight:'700',background:true});
+      taken.push({x:anchor.x+delta[0]+11,y:anchor.y+delta[1]});
+    });
+  }
+
+  function draw() {
+    if (!model) return;
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    ctx.clearRect(0,0,width,height);
+    ctx.fillStyle = '#fff'; ctx.fillRect(0,0,width,height);
+    for (let x = -40; x <= 40; x += 10) if (x !== 0) line3([x,-45,0],[x,20,0],edge,.6);
+    for (let y = -40; y <= 20; y += 10) if (y !== 0) line3([-45,y,0],[45,y,0],edge,.6);
+    line3([-45,0,0],[47,0,0],navy,1.2);
+    line3([0,-45,0],[0,24,0],navy,1.2);
+    line3([0,0,0],[0,0,4.65],navy,1.2);
+    for (let x = -40; x <= 40; x += 20) { const p = project(x,-46,0); text(String(x),p.x,p.y,{size:fs-2,align:'center'}); }
+    [-40,-20,0,20].forEach(y => { const p = project(-48,y,0); text(String(y),p.x,p.y,{size:fs-2,align:'right'}); });
+    let p = project(50,0,0); text('X',p.x,p.y,{color:navy,size:fs+1,weight:'700',align:'center'});
+    p = project(0,27,0); text('Y',p.x,p.y,{color:navy,size:fs+1,weight:'700',align:'center'});
+    p = project(0,0,4.92); text('Z（日期）',p.x,p.y,{color:navy,size:fs,weight:'700',align:'center',background:true});
+    for (let t = 1; t <= 4; t++) line3([-1.2,0,t],[1.2,0,t],navy,1);
+    model.labels.forEach(label => {
+      const i = label.i, tint = routeMode() && !label.chosen ? .18 : .43;
+      const highlighted = hover && ((hover.type === 'point' && hover.i === i) || (hover.type === 'row' && hover.i === i));
+      line3([xy[i][0],xy[i][1],0],[xy[i][0],xy[i][1],label.z],mixWhite(paletteRGB[district[i]],tint),highlighted ? 1.8 : 1,[4,4]);
+    });
+    drawTrips();
+    diamond(0,0,0,navy,7,'#fff');
+    p = project(1.5,0,-.24); text('基地',p.x,p.y,{color:navy,size:fs-1,weight:'700'});
+    const sorted = model.points.slice().sort((a,b) => project(a.x,a.y,a.z).depth - project(b.x,b.y,b.z).depth);
+    sorted.forEach(point => marker(point,hover && hover.type === 'point' && hover.i === point.i && hover.t === point.t));
+    drawLabels(model.points.map(point => project(point.x,point.y,point.z)));
+  }
+
+  function updateInterface() {
+    buildModel();
+    document.querySelectorAll('[data-policy]').forEach(b => b.setAttribute('aria-pressed',String(Number(b.dataset.policy) === policy)));
+    document.querySelectorAll('[data-day]').forEach(b => b.setAttribute('aria-pressed',String(Number(b.dataset.day) === day)));
+    document.querySelectorAll('[data-road]').forEach(b => b.setAttribute('aria-pressed',String(Number(b.dataset.road) === road)));
+    const routed = routeMode();
+    document.getElementById('mainTitle').textContent = routed ? '四天巡访路线' : '学校分布与开放日';
+    document.getElementById('roadTools').hidden = !routed;
+    document.getElementById('calendarHeading').hidden = routed;
+    document.getElementById('calendarNote').hidden = routed;
+    document.getElementById('routeSummary').hidden = !routed;
+    const caption = document.getElementById('caption');
+    if (routed) {
+      const trip = model.trip;
+      if (day === 0) caption.textContent = policyNames[policy-1]+'  /  '+roadNames[road-1]+'       四天服务 '+sum(model.served)+' 人，行驶 '+sum(model.km)+' km';
+      else caption.textContent = '第 '+day+' 天    基地 → '+ids[trip[day-1][0]]+' → '+ids[trip[day-1][1]]+' → 基地      '+model.served[day-1]+' 人，'+model.km[day-1]+' km';
+      document.getElementById('sideTitle').textContent = policyNames[policy-1]+' · '+roadNames[road-1];
+      document.getElementById('probability').textContent = '概率 '+Math.round(100*probabilities[road-1])+'%';
+      const rows = document.getElementById('routeRows'); rows.replaceChildren();
+      for (let t = 1; t <= 4; t++) {
+        const tr = document.createElement('tr'); tr.dataset.routeDay = String(t); if (day === t) tr.className = 'selected';
+        const values = ['第 '+t+' 天',ids[trip[t-1][0]]+' → '+ids[trip[t-1][1]],String(model.served[t-1]),String(model.km[t-1])];
+        values.forEach((value,k) => { const td = document.createElement('td'); td.textContent = value; if (k > 1) td.className = 'number'; if (k === 0) { td.className = 'day-name'; td.style.color = dayColor[t-1]; } tr.appendChild(td); });
+        tr.addEventListener('click',() => { day = t; clearTip(); updateInterface(); draw(); });
+        rows.appendChild(tr);
+      }
+      document.getElementById('totalStudents').textContent = String(sum(model.served));
+      document.getElementById('totalKm').textContent = String(sum(model.km));
+      let expected = 0;
+      for (let r = 0; r < 4; r++) expected += probabilities[r] * sum(plans[policy-1][r].flat().map(i => students[i]));
+      document.getElementById('expected').textContent = '四种路况加权后，期望服务 '+expected.toFixed(0)+' 人';
+      const notes = ['出发前排定四天，封路后也不改线。','前两天固定，第 2 天结束后按通报调整。','假设第 1 天出发前就知道路况。'];
+      document.getElementById('policyNote').textContent = notes[policy-1];
+    } else {
+      const titleDay = day === 0 ? '全部日期' : '第 '+day+' 天';
+      document.getElementById('calendarHeading').textContent = titleDay+'    '+model.shown.length+' 所学校';
+      caption.textContent = '';
+    }
+    document.getElementById('listHead').textContent = !routed ? '学校名单' : day === 0 ? '四天到访学校' : '第 '+day+' 天可访问的学校';
+    document.getElementById('schoolCount').textContent = model.shown.length+' 所';
+    const schoolRows = document.getElementById('schoolRows'); schoolRows.replaceChildren();
+    model.shown.forEach(i => {
+      const tr = document.createElement('tr');
+      if (routed && day > 0 && model.chosen[i][day-1]) tr.className = 'chosen';
+      const cells = [ids[i],'('+xy[i][0]+', '+xy[i][1]+')',joinDays(i),String(students[i])];
+      cells.forEach((value,k) => {
+        const td = document.createElement('td');
+        if (k === 0) {
+          const span = document.createElement('span'); span.className = 'school-cell';
+          const mark = document.createElement('span'); mark.className = 'mark '+['w','e','s'][district[i]];
+          const idText = document.createElement('span'); idText.className = 'school-id'; idText.textContent = value;
+          span.append(mark,idText); td.appendChild(span);
+        } else td.textContent = value;
+        if (k === 1 || k === 2) td.classList.add('center');
+        if (k === 3) td.classList.add('number');
+        tr.appendChild(td);
+      });
+      tr.addEventListener('pointerenter',event => showSchoolTooltip(i,null,event));
+      tr.addEventListener('pointermove',event => positionTooltip(event));
+      tr.addEventListener('pointerleave',clearTip);
+      schoolRows.appendChild(tr);
+    });
+    document.getElementById('helpText').textContent = 'X、Y 表示位置（km），Z 表示巡访日期。' + (routed ? day === 0 ? ' 线条颜色对应右表的日期。' : ' 浅色点为当天可访问但未安排的学校。' : '');
+    document.getElementById('routeNote').textContent = routed ? '每天从基地往返。折线按曼哈顿距离绘制，转弯位置仅作示意。' : '同一条竖线上的点属于同一所学校。';
+    document.title = (routed ? policyNames[policy-1]+' · '+roadNames[road-1] : '学校分布与开放日')+' · B 题 流动天文馆';
+  }
+
+  function tooltipMessage(i,t) {
+    let message = ids[i]+'  '+area[district[i]]+'学区，'+students[i]+' 名学生\n坐标  ('+xy[i][0]+', '+xy[i][1]+') km\n开放日  第 '+joinDays(i)+' 天';
+    if (t) message += '\n所选日期  第 '+t+' 天';
+    if (routeMode()) {
+      const hitDay = model.chosen[i].findIndex(Boolean);
+      if (hitDay >= 0 && (day === 0 || hitDay === day-1)) {
+        const stopNo = model.trip[hitDay].indexOf(i)+1;
+        message += '\n路线  第 '+(hitDay+1)+' 天第 '+stopNo+' 站';
+      } else message += '\n当天未安排';
+    }
+    return message;
+  }
+  function showSchoolTooltip(i,t,event) {
+    hover = t ? {type:'point',i,t} : {type:'row',i};
+    tooltip.textContent = tooltipMessage(i,t);
+    tooltip.style.display = 'block';
+    positionTooltip(event);
+    draw();
+  }
+  function positionTooltip(event) {
+    const rect = wrap.getBoundingClientRect();
+    const x = event.clientX-rect.left, y = event.clientY-rect.top;
+    tooltip.style.left = Math.max(6,Math.min(width-218,x+18))+'px';
+    tooltip.style.top = Math.max(6,Math.min(height-150,y-24))+'px';
+  }
+  function clearTip() {
+    hover = null; tooltip.style.display = 'none';
+    if (model) draw();
+  }
+  function hitTest(x,y) {
+    let best = null, distance = 15;
+    model.points.forEach(point => {
+      const p = project(point.x,point.y,point.z);
+      const d = Math.hypot(p.x-x,p.y-y);
+      if (d < distance) { distance = d; best = point; }
+    });
+    return best;
+  }
+
+  document.getElementById('policyButtons').addEventListener('click',event => {
+    const button = event.target.closest('[data-policy]'); if (!button) return;
+    policy = Number(button.dataset.policy); clearTip(); updateInterface(); draw();
+  });
+  document.getElementById('dayButtons').addEventListener('click',event => {
+    const button = event.target.closest('[data-day]'); if (!button) return;
+    day = Number(button.dataset.day); clearTip(); updateInterface(); draw();
+  });
+  document.getElementById('roadTools').addEventListener('click',event => {
+    const button = event.target.closest('[data-road]'); if (!button) return;
+    road = Number(button.dataset.road); clearTip(); updateInterface(); draw();
+  });
+  document.getElementById('resetView').addEventListener('click',() => { view = {...originalView}; clearTip(); draw(); });
+  document.getElementById('saveView').addEventListener('click',saveView);
+
+  canvas.addEventListener('pointerdown',event => {
+    canvas.setPointerCapture(event.pointerId);
+    drag = {x:event.clientX,y:event.clientY,az:view.az,el:view.el};
+    hover = null; tooltip.style.display = 'none';
+  });
+  canvas.addEventListener('pointermove',event => {
+    if (drag) {
+      view.az = drag.az-.4*(event.clientX-drag.x);
+      view.el = Math.max(10,Math.min(78,drag.el+.32*(event.clientY-drag.y)));
+      draw(); return;
+    }
+    const rect = canvas.getBoundingClientRect();
+    const point = hitTest(event.clientX-rect.left,event.clientY-rect.top);
+    if (point) showSchoolTooltip(point.i,point.t,event);
+    else if (hover) clearTip();
+  });
+  function endDrag(event) {
+    drag = null;
+    if (canvas.hasPointerCapture(event.pointerId)) canvas.releasePointerCapture(event.pointerId);
+  }
+  canvas.addEventListener('pointerup',endDrag);
+  canvas.addEventListener('pointercancel',endDrag);
+  canvas.addEventListener('pointerleave',() => { if (!drag && hover) clearTip(); });
+  canvas.addEventListener('wheel',event => {
+    event.preventDefault();
+    view.zoom = Math.max(.65,Math.min(2.2,view.zoom*Math.pow(1.10,event.deltaY < 0 ? 1 : -1)));
+    hover = null; tooltip.style.display = 'none'; draw();
+  },{passive:false});
+  window.addEventListener('keydown',event => {
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    if (/^[0-4]$/.test(event.key)) { day = Number(event.key); clearTip(); updateInterface(); draw(); }
+    else if (event.key.toLowerCase() === 'r') { view = {...originalView}; clearTip(); draw(); }
+    else if (event.key.toLowerCase() === 's') saveView();
+  });
+
+  function resize() {
+    const rect = wrap.getBoundingClientRect();
+    width = Math.max(280,rect.width); height = Math.max(320,rect.height);
+    dpr = Math.min(window.devicePixelRatio || 1,2);
+    fs = Math.max(10,Math.min(14,Math.round(Math.min(width/62,height/39))));
+    canvas.width = Math.round(width*dpr); canvas.height = Math.round(height*dpr);
+    canvas.style.width = width+'px'; canvas.style.height = height+'px';
+    draw();
+  }
+  function saveView() {
+    clearTip();
+    const output = document.createElement('canvas');
+    const scale = 2, extraTop = 78, extraBottom = 42;
+    output.width = Math.round(width*scale); output.height = Math.round((height+extraTop+extraBottom)*scale);
+    const out = output.getContext('2d'); out.scale(scale,scale);
+    out.fillStyle = '#fff'; out.fillRect(0,0,width,height+extraTop+extraBottom);
+    out.fillStyle = gray; out.font = '12px "Microsoft YaHei", sans-serif'; out.fillText('B 题　流动天文馆',20,23);
+    out.fillStyle = navy; out.font = 'bold 23px "Microsoft YaHei", sans-serif'; out.fillText(document.getElementById('mainTitle').textContent,20,51);
+    out.drawImage(canvas,0,extraTop,width,height);
+    out.fillStyle = gray; out.font = '11px "Microsoft YaHei", sans-serif';
+    out.fillText('X、Y 表示位置（km），Z 表示巡访日期。每天从基地往返。',20,height+extraTop+24);
+    const link = document.createElement('a');
+    const dayName = day === 0 ? 'all' : 'day'+day;
+    link.download = (routeMode() ? policyNames[policy-1]+'_'+roadNames[road-1]+'_' : '')+'school_xyz_'+dayName+'.png';
+    link.href = output.toDataURL('image/png'); link.click();
+  }
+
+  updateInterface();
+  resize();
+  if ('ResizeObserver' in window) new ResizeObserver(resize).observe(wrap);
+  else window.addEventListener('resize',resize);
+})();
+</script>
+</body>
+</html>
